@@ -233,7 +233,8 @@ bool ExtrinsicCameraLidarCalibration::finalizeCalibration()
         return false;
     }
 
-    //--- do pnp calibration using all observed poses of calibration target
+    //--- do pnp calibration using all observed poses of calibration target, seeded with the
+    //--- calibration of the last pose, since without a guess the solution can diverge.
     lib3d::Extrinsics finalSensorExtrinsics; //  sensor extrinsics after pnp calibration using all targets
     std::pair<double, int> pnpRetVal = runPnp(
       cameraCornerObservations.cbegin(),
@@ -242,7 +243,7 @@ bool ExtrinsicCameraLidarCalibration::finalizeCalibration()
       lidarCornerObservations.cend(),
       pSrcDataProcessor_->cameraIntrinsics(),
       static_cast<float>(registrationParams_.pnp_inlier_rpj_error_limit.value),
-      false,
+      (calibrationItrCnt_ > 1),
       finalSensorExtrinsics);
 
     sensorExtrinsics_.push_back(finalSensorExtrinsics);
