@@ -2,6 +2,13 @@
 Changelog for package multisensor_calibration
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* fix: build failure on Lyrical (detect Qt6 build of rviz_common)
+* fix: remove pcl_ros and PCL visualization (VTK) dependencies
+* fix: seed final camera-LiDAR PnP with the last calibration to avoid divergence
+* Contributors: Miguel Granero
+
 2.2.1 (2026-11-26)
 ------------------
 * fix: build failure on Lyrical when rviz_common and VTK use different Qt versions

@@ -2,6 +2,11 @@
 Changelog for package small_gicp_vendor
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* fix: pin small_gicp to a specific commit for reproducible builds (`#23 <https://github.com/FraunhoferIOSB/multisensor_calibration/issues/23>`_)
+* Contributors: Michal Sojka
+
 2.2.1 (2026-11-26)
 ------------------
 
