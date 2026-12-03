@@ -30,15 +30,13 @@
 #define MULTISENSORCALIBRATION_CALIBRATIONTARGET_HPP
 
 // Std
+#include <filesystem>
 #include <memory>
 #include <vector>
 
 // Eigen
 #include <Eigen/Core>
 #include <Eigen/Geometry>
-
-// Boost
-#include <boost/filesystem.hpp>
 
 // ROS
 #include <rclcpp/rclcpp.hpp>
@@ -273,9 +271,9 @@ struct CalibrationTarget
                 else
                 {
                     //--- if path is relative, make it absolute with respect to path of the yaml file
-                    cadModelMeshPath = boost::filesystem::absolute(
-                                         boost::filesystem::path(cadModelMeshPath),
-                                         boost::filesystem::path(iFilePath).parent_path())
+                    cadModelMeshPath = std::filesystem::absolute(
+                                         std::filesystem::path(iFilePath).parent_path() /
+                                         cadModelMeshPath)
                                          .string();
                 }
 
@@ -290,9 +288,9 @@ struct CalibrationTarget
                 else
                 {
                     //--- if path is relative, make it absolute with respect to path of the yaml file
-                    cadModelCloudPath = boost::filesystem::absolute(
-                                          boost::filesystem::path(cadModelCloudPath),
-                                          boost::filesystem::path(iFilePath).parent_path())
+                    cadModelCloudPath = std::filesystem::absolute(
+                                          std::filesystem::path(iFilePath).parent_path() /
+                                          cadModelCloudPath)
                                           .string();
                 }
             }

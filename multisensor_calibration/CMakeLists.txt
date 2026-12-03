@@ -91,25 +91,13 @@ find_package(rclcpp_components REQUIRED)
 find_package(cv_bridge REQUIRED)
 find_package(image_transport REQUIRED)
 
-# VTK 9.5 (pulled by PCL) declares VTK::jsoncpp with interface dep JsonCpp::JsonCpp,
-# but that target only exists after jsoncpp is found. Pre-find it here so the alias
-# is in scope before PCLConfig.cmake loads VTK-targets.cmake.
-find_package(jsoncpp QUIET)
-if(TARGET jsoncpp_lib AND NOT TARGET JsonCpp::JsonCpp)
-    add_library(JsonCpp::JsonCpp ALIAS jsoncpp_lib)
-endif()
-
-find_package(pcl_ros REQUIRED)
+# Find only the needed PCL components before pcl_conversions, which would otherwise look up all of
+# PCL and with it VTK. VTK is not used, so its lookup is disabled.
+set(CMAKE_DISABLE_FIND_PACKAGE_VTK TRUE)
+find_package(PCL QUIET REQUIRED COMPONENTS
+    common features filters io kdtree registration sample_consensus search segmentation surface
+)
 find_package(pcl_conversions REQUIRED)
-
-# WORKAROUND: PCL passes on VTK's Qt support, which may be built against another Qt version than
-# rviz_common (e.g. Lyrical on Ubuntu resolute). It is not used, so drop its Qt dependency to avoid
-# mixing both.
-# TODO: Remove once rviz_common and VTK use the same Qt version on all target platforms
-# (see https://github.com/ros/rosdistro/pull/54906, which maps Qt to Qt5 on Ubuntu resolute).
-if(TARGET VTK::GUISupportQt)
-    set_property(TARGET VTK::GUISupportQt PROPERTY INTERFACE_LINK_LIBRARIES "")
-endif()
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(tinyxml2 REQUIRED)
@@ -136,9 +124,13 @@ find_package(visualization_msgs REQUIRED)
 
 find_package(multisensor_calibration_interface REQUIRED)
 
+find_package(Eigen3 REQUIRED)
 find_package(OpenCV REQUIRED COMPONENTS
     core
     calib3d
+    imgproc
+    imgcodecs
+    aruco
 )
 find_package(small_gicp_vendor REQUIRED)
 find_package(small_gicp REQUIRED)
@@ -179,7 +171,6 @@ set(DEPENDENCIES
   rclcpp_components
   cv_bridge
   image_transport
-  pcl_ros
   pcl_conversions
   tf2
   tf2_ros
@@ -263,7 +254,6 @@ add_library(${LIBRARY_TARGET_NAME} SHARED
 )
 target_link_libraries(${LIBRARY_TARGET_NAME} PRIVATE
     ${OpenCV_LIBRARIES}
-    pcl_visualization
     Qt${QT_VERSION_MAJOR}::Core
     Qt${QT_VERSION_MAJOR}::Widgets
     Qt${QT_VERSION_MAJOR}::Gui
@@ -285,7 +275,8 @@ target_link_libraries(${LIBRARY_TARGET_NAME} PUBLIC
     rclcpp_components::component_manager
     cv_bridge::cv_bridge
     image_transport::image_transport
-    pcl_ros::pcl_ros_tf
+    ${PCL_LIBRARIES}
+    Eigen3::Eigen
     tf2::tf2
     tf2_ros::tf2_ros
     tinyxml2::tinyxml2

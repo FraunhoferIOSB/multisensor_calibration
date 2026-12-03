@@ -17,7 +17,6 @@
 #include <opencv2/core/types.hpp>
 #include <pcl/filters/extract_indices.h>
 #include <pcl/registration/icp.h>
-#include <pcl/visualization/pcl_visualizer.h>
 
 // ROS
 #include <memory>

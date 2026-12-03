@@ -67,6 +67,7 @@
 #include <pcl/common/common.h>
 #include <pcl/common/io.h>
 #include <pcl/common/pca.h>
+#include <pcl/common/transforms.h>
 #include <pcl/features/normal_3d.h>
 #include <pcl/filters/extract_indices.h>
 #include <pcl/kdtree/kdtree_flann.h>
@@ -74,7 +75,6 @@
 #include <pcl/point_types.h>
 #include <pcl/registration/icp.h>
 #include <pcl/search/kdtree.h>
-#include <pcl/visualization/cloud_viewer.h>
 
 // OpenCV
 #include <opencv2/calib3d.hpp>
@@ -847,54 +847,6 @@ inline void computeOrientedBoundingBox(const typename pcl::PointCloud<PointT>::P
             pcl::KdTreeFLANN<PointT> tree;
             tree.setInputCloud(pTransformedCloud);
 
-#if 0
-            // DEBUG VISUALIZATION
-            {
-                // Eigen::Vector3f center = cloudCentroid.head<3>();
-                Eigen::Vector3f center = Eigen::Vector3f(0.f, 0.f, 0.f);
-
-                // Eigen::Vector3f right  = rot.block<3, 1>(0, 3);
-                // Eigen::Vector3f up     = rot.block<3, 1>(1, 3);
-                // Eigen::Vector3f normal = rot.block<3, 1>(2, 3);
-                Eigen::Vector3f right  = Eigen::Vector3f(1.f, 0.f, 0.f);
-                Eigen::Vector3f up     = Eigen::Vector3f(0.f, 1.f, 0.f);
-                Eigen::Vector3f normal = Eigen::Vector3f(0.f, 0.f, 1.f);
-
-                boost::shared_ptr<pcl::visualization::PCLVisualizer>
-                  pViewer(
-                    new pcl::visualization::PCLVisualizer("DEBUG Viewer"));
-                pViewer->addPointCloud<PointT>(pTransformedCloud, "id");
-                pViewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE,
-                                                          3,
-                                                          "id");
-                pViewer->setShowFPS(false);
-
-                pcl::PointXYZ p1(center.x(), center.y(), center.z());
-                pcl::PointXYZ p2(Eigen::Vector3f(center + right).x(),
-                                 Eigen::Vector3f(center + right).y(),
-                                 Eigen::Vector3f(center + right).z());
-                pcl::PointXYZ p3(Eigen::Vector3f(center + up).x(),
-                                 Eigen::Vector3f(center + up).y(),
-                                 Eigen::Vector3f(center + up).z());
-                pcl::PointXYZ p4(Eigen::Vector3f(center + normal).x(),
-                                 Eigen::Vector3f(center + normal).y(),
-                                 Eigen::Vector3f(center + normal).z());
-                pViewer->addArrow(p2, p1, 255, 0, 0, false, "right");
-                pViewer->addArrow(p3, p1, 0, 255, 0, false, "up");
-                pViewer->addArrow(p4, p1, 0, 0, 255, false, "normal");
-
-                pViewer->initCameraParameters();
-                pViewer->setCameraPosition(0, 0, 0, 0, -1, 0, 0, 0, 1);
-                while (!pViewer->wasStopped())
-                {
-                    pViewer->spinOnce(50);
-                }
-                pViewer->close();
-                pViewer.reset();
-                // DEBUG VISUALIZATION
-            }
-#endif
-
             //--- Use method 'searchRadius' from object of KDTree to count number of points that are
             //--- located within the cutouts of the calibration target.
             int numPoints = 0;
@@ -1193,6 +1145,26 @@ inline void setTfTransformFromCameraExtrinsics(const lib3d::Extrinsics& iCameraE
     //--- store in tf
     oTfTransform.setOrigin(tf2::Vector3(eigenT.x(), eigenT.y(), eigenT.z()));
     oTfTransform.setRotation(tf2::Quaternion(eigenQ.x(), eigenQ.y(), eigenQ.z(), eigenQ.w()));
+}
+
+/************************************************************************************************/
+/**
+ * @brief Method to transform a point cloud with a TF Transform.
+ *
+ * @param[in] iCloud Input cloud.
+ * @param[out] oCloud Transformed cloud. May be the same object as the input cloud.
+ * @param[in] iTransform TF Transform to apply.
+ */
+template <typename PointT>
+inline void transformPointCloud(const pcl::PointCloud<PointT>& iCloud,
+                                pcl::PointCloud<PointT>& oCloud,
+                                const tf2::Transform& iTransform)
+{
+    const tf2::Quaternion q = iTransform.getRotation();
+    const tf2::Vector3 t    = iTransform.getOrigin();
+    pcl::transformPointCloud(iCloud, oCloud,
+                             Eigen::Vector3f(t.x(), t.y(), t.z()),
+                             Eigen::Quaternionf(q.w(), q.x(), q.y(), q.z()));
 }
 
 inline std::map<std::string, std::vector<std::string>> getTopicList(const uint32_t nanoSecondsToAccum = 5e8)

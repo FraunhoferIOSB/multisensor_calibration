@@ -16,8 +16,6 @@
 #include <pcl/io/ply_io.h>
 #include <pcl/registration/icp.h>
 #include <pcl/surface/convex_hull.h>
-#include <pcl/visualization/cloud_viewer.h>
-#include <pcl_ros/transforms.hpp>
 
 // OpenCV
 #include <opencv2/core/eigen.hpp>
@@ -430,46 +428,6 @@ void CalibrationTargetSacModel<PointT>::optimizeModelCoefficients(
                                                   icpSettings_);
 
     optimizedTransform = result.T_target_source.matrix().inverse().cast<float>();
-#endif
-
-#if 0
-    { /// DEBUG VISUALIZATION
-
-        pcl::transformPointCloud(*pInlierCloud, *alignedCloud, optimizedTransform.inverse());
-
-        typename pcl::PointCloud<PointT>::Ptr srcInitTransformCloud(new pcl::PointCloud<PointT>);
-        pcl::transformPointCloud(*pCHullCloud, *srcInitTransformCloud, transformationGuess.inverse());
-
-        // Original point cloud is white
-        pcl::visualization::PointCloudColorHandlerCustom<PointT> refColor(
-          pCadModelCloud_, 255, 255, 255);
-        pcl::visualization::PointCloudColorHandlerCustom<PointT> transfColor(
-          srcInitTransformCloud, 180, 25, 25); // red
-        pcl::visualization::PointCloudColorHandlerCustom<PointT> alignColor(
-          alignedCloud, 25, 180, 25); // green
-
-        boost::shared_ptr<pcl::visualization::PCLVisualizer> pViewer(
-          new pcl::visualization::PCLVisualizer("DEBUG Viewer"));
-        pViewer->addPointCloud<PointT>(pCadModelCloud_, refColor, "refCloud");
-        pViewer->addPointCloud<PointT>(srcInitTransformCloud, transfColor, "srcCloud");
-        pViewer->addPointCloud<PointT>(alignedCloud, alignColor, "alignedCloud");
-
-        pViewer->setPointCloudRenderingProperties(
-          pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3, "refCloud");
-        pViewer->setPointCloudRenderingProperties(
-          pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3, "alignedCloud");
-        pViewer->setPointCloudRenderingProperties(
-          pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3, "srcCloud");
-
-        pViewer->setShowFPS(false);
-        while (!pViewer->wasStopped())
-        {
-            pViewer->spinOnce(50);
-        }
-        pViewer->close();
-        pViewer.reset();
-
-    } /// DEBUG VISUALIZATION
 #endif
 
     //--- update model coefficients from final transformation

@@ -26,8 +26,6 @@
 #include <pcl/sample_consensus/sac_model_perpendicular_plane.h>
 #include <pcl/sample_consensus/sac_model_plane.h>
 #include <pcl/segmentation/region_growing.h>
-#include <pcl/visualization/pcl_visualizer.h>
-#include <pcl_ros/transforms.hpp>
 
 // ROS
 #include <pcl_conversions/pcl_conversions.h>
@@ -37,6 +35,7 @@
 
 // multisensor_calibration
 #include "multisensor_calibration/common/common.h"
+#include "multisensor_calibration/common/utils.hpp"
 #include "multisensor_calibration/sensor_data_processing/LocalPlaneSacModel.h"
 
 namespace multisensor_calibration
@@ -538,7 +537,7 @@ void ExtrinsicLidarVehicleCalibration::onReferenceDataReceived(
     if (pRefDataTransform_)
     {
         pcl::PointCloud<InputPointType>::Ptr pTmpCloud(new pcl::PointCloud<InputPointType>);
-        pcl_ros::transformPointCloud(*pRefRegionsCloud_, *pTmpCloud, *pRefDataTransform_);
+        utils::transformPointCloud(*pRefRegionsCloud_, *pTmpCloud, *pRefDataTransform_);
 
         //--- swap pointer between input and temporary cloud
         pTmpCloud.swap(pRefRegionsCloud_);

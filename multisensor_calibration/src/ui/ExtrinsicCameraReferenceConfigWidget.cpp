@@ -8,7 +8,7 @@
 #include "multisensor_calibration/ui/ExtrinsicCameraReferenceConfigWidget.h"
 
 // ROS
-#include <ament_index_cpp/get_package_share_directory.hpp>
+#include <ament_index_cpp/get_package_share_path.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 // Qt
@@ -148,7 +148,7 @@ ExtrinsicCameraReferenceConfigWidget::getIntTypedCalibrationOptions()
 std::unordered_map<std::string, std::string>
 ExtrinsicCameraReferenceConfigWidget::getStringTypedCalibrationOptions()
 {
-    std::string path = ament_index_cpp::get_package_share_directory("multisensor_calibration");
+    std::string path = ament_index_cpp::get_package_share_path("multisensor_calibration").string();
 
     return {
       {"camera_sensor_name", ui->cameraNameComboBox->currentText().toStdString()},

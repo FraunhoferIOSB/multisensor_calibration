@@ -15,7 +15,6 @@
 #include <pcl/registration/icp.h>
 #include <pcl/registration/transformation_estimation_lm.h>
 #include <pcl/registration/transformation_estimation_svd.h>
-#include <pcl/visualization/pcl_visualizer.h>
 
 // small_gicp
 #include <small_gicp/registration/registration_helper.hpp>
@@ -55,46 +54,6 @@ lib3d::Extrinsics Extrinsic3d3dCalibrationBase<SrcDataProcessorT, RefDataProcess
 
     pTransfEst->estimateRigidTransformation(*pSrcCloud, *pRefCloud, pointCorrespondences,
                                             eigenRigidTransf);
-
-#if 0
-    {
-        typename pcl::PointCloud<PointT>::Ptr pAlignedSrcCloud(
-          new pcl::PointCloud<PointT>);
-
-        pcl::transformPointCloud(*pSrcCloud, *pAlignedSrcCloud, eigenRigidTransf);
-
-        // Original point cloud is white
-        pcl::visualization::PointCloudColorHandlerCustom<PointT> refColor(
-          pRefCloud, (int)255, (int)255, (int)255);
-        pcl::visualization::PointCloudColorHandlerCustom<PointT> transfColor(
-          pSrcCloud, (int)180, (int)25, (int)25); // red
-        pcl::visualization::PointCloudColorHandlerCustom<PointT> alignColor(
-          pAlignedSrcCloud, (int)25, (int)180, (int)25); // green
-
-        boost::shared_ptr<pcl::visualization::PCLVisualizer> pViewer(
-          new pcl::visualization::PCLVisualizer("DEBUG Viewer"));
-        // pcl::visualization::PointCloudColorHandlerGenericField<InputPointType>
-        //   pointCloudColorHandler(pRefLidarTargetClouds, "intensity");
-        pViewer->addPointCloud<PointT>(pRefCloud, refColor, "refCloud");
-        pViewer->addPointCloud<PointT>(pSrcCloud, transfColor, "transformedSrcCloud");
-        pViewer->addPointCloud<PointT>(pAlignedSrcCloud, alignColor, "alignedCloud");
-
-        pViewer->setPointCloudRenderingProperties(
-          pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3, "refCloud");
-        pViewer->setPointCloudRenderingProperties(
-          pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3, "alignedCloud");
-        pViewer->setPointCloudRenderingProperties(
-          pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3, "transformedSrcCloud");
-
-        pViewer->setShowFPS(false);
-        while (!pViewer->wasStopped())
-        {
-            pViewer->spinOnce(50);
-        }
-        pViewer->close();
-        pViewer.reset();
-    }
-#endif
 
     //--- convert to lib3d extrinsics
 
@@ -221,58 +180,6 @@ double Extrinsic3d3dCalibrationBase<SrcDataProcessorT, RefDataProcessorT>::runIc
         ExtrinsicCalibrationBase<SrcDataProcessorT, RefDataProcessorT>::sensorExtrinsics_
           .push_back(newExtrinsics);
     }
-
-    // DEBUG VISUALIZATION
-#if 0
-    {
-        // pointer to cloud holding regions from the source LiDAR transformed into the reference frame
-        // prior to running GICP
-        typename pcl::PointCloud<PointT>::Ptr pPreAlignedSrcCloud(
-          new pcl::PointCloud<PointT>());
-
-        //--- transform camera target clouds based on guess
-        pcl::transformPointCloud(*pSrcCloud, *pPreAlignedSrcCloud,
-                                 transformationGuess);
-
-        // pointer to cloud after icp alignment
-        typename pcl::PointCloud<PointT>::Ptr pAlignedCloud(
-          new pcl::PointCloud<PointT>());
-        pcl::transformPointCloud(*pSrcCloud, *pAlignedCloud,
-                                 icpTransformEigen);
-
-        // Original point cloud is white
-        pcl::visualization::PointCloudColorHandlerCustom<PointT> refColor(
-          pRefCloud, (int)255, (int)255, (int)255);
-        pcl::visualization::PointCloudColorHandlerCustom<PointT> transfColor(
-          pPreAlignedSrcCloud, (int)180, (int)25, (int)25); // red
-        pcl::visualization::PointCloudColorHandlerCustom<PointT> alignColor(
-          pAlignedCloud, (int)25, (int)180, (int)25); // green
-
-        boost::shared_ptr<pcl::visualization::PCLVisualizer> pViewer(
-          new pcl::visualization::PCLVisualizer("DEBUG Viewer"));
-        // pcl::visualization::PointCloudColorHandlerGenericField<InputPointType>
-        //   pointCloudColorHandler(pRefLidarTargetClouds, "intensity");
-        pViewer->addPointCloud<PointT>(pRefCloud, refColor, "refCloud");
-        pViewer->addPointCloud<PointT>(pPreAlignedSrcCloud, transfColor, "transformedSrcCloud");
-        pViewer->addPointCloud<PointT>(pAlignedCloud, alignColor, "alignedCloud");
-
-        pViewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 2,
-                                                  "refCloud");
-        pViewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3,
-                                                  "alignedCloud");
-        pViewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 2,
-                                                  "transformedSrcCloud");
-
-        pViewer->setShowFPS(false);
-        while (!pViewer->wasStopped())
-        {
-            pViewer->spinOnce(50);
-        }
-        pViewer->close();
-        pViewer.reset();
-    }
-#endif
-    // DEBUG VISUALIZATION
 
     //--- return root mean squared error (RMSE)
     return std::min(rmseBefore, rmseAfter);

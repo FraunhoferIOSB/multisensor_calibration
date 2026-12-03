@@ -19,7 +19,9 @@
 // PCL
 #include <pcl/conversions.h>
 #include <pcl/io/ply_io.h>
-#include <pcl_ros/transforms.hpp>
+
+// multisensor_calibration
+#include "multisensor_calibration/common/utils.hpp"
 
 namespace multisensor_calibration
 {
@@ -383,7 +385,7 @@ bool DataProcessor3d::onAddMarkerObservations(
 
     if (pDataTransform_)
     {
-        pcl_ros::transformPointCloud(*pMarkerTlPoints, *pTmpCloud, *pDataTransform_);
+        utils::transformPointCloud(*pMarkerTlPoints, *pTmpCloud, *pDataTransform_);
 
         //--- swap pointer between input and temporary cloud
         pTmpCloud.swap(pMarkerTlPoints);

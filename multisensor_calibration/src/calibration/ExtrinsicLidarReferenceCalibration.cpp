@@ -13,7 +13,6 @@
 
 // PCL
 #include <pcl/registration/icp.h>
-#include <pcl/visualization/pcl_visualizer.h>
 
 // Qt
 #include <QFile>

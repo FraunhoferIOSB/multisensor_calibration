@@ -8,7 +8,7 @@
 #include "multisensor_calibration/ui/ExtrinsicLidarLidarConfigWidget.h"
 
 // ROS
-#include <ament_index_cpp/get_package_share_directory.hpp>
+#include <ament_index_cpp/get_package_share_path.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 // Qt
@@ -138,7 +138,7 @@ ExtrinsicLidarLidarConfigWidget::getIntTypedCalibrationOptions()
 std::unordered_map<std::string, std::string>
 ExtrinsicLidarLidarConfigWidget::getStringTypedCalibrationOptions()
 {
-    std::string path = ament_index_cpp::get_package_share_directory("multisensor_calibration");
+    std::string path = ament_index_cpp::get_package_share_path("multisensor_calibration").string();
     return {
       {"src_lidar_sensor_name", ui->srcNameComboBox->currentText().toStdString()},
       {"src_lidar_cloud_topic", ui->srcCloudTopicComboBox->currentText().toStdString()},

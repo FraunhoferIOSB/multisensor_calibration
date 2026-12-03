@@ -23,8 +23,6 @@
 #include <pcl/sample_consensus/sac_model_perpendicular_plane.h>
 #include <pcl/search/kdtree.h>
 #include <pcl/segmentation/region_growing.h>
-#include <pcl/visualization/cloud_viewer.h>
-#include <pcl_ros/transforms.hpp>
 
 // multisensor_calibration
 #include "multisensor_calibration/common/utils.hpp"
@@ -114,7 +112,7 @@ LidarDataProcessor::EProcessingResult LidarDataProcessor::processData(
     //--- transform point cloud if applicable
     if (pDataTransform_)
     {
-        pcl_ros::transformPointCloud(*pPointCloud, *pTmpCloud, *pDataTransform_);
+        utils::transformPointCloud(*pPointCloud, *pTmpCloud, *pDataTransform_);
 
         //--- swap pointer between input and temporary cloud
         pTmpCloud.swap(pPointCloud);
@@ -175,51 +173,6 @@ LidarDataProcessor::EProcessingResult LidarDataProcessor::processData(
 
         pClusterCloud->clear();
         extractIndices.filter(*pClusterCloud);
-
-        // DEBUG VISUALIZATION
-#if 0
-        {
-            boost::shared_ptr<pcl::visualization::PCLVisualizer> pViewer(
-              new pcl::visualization::PCLVisualizer("DEBUG Viewer"));
-            pcl::visualization::PointCloudColorHandlerGenericField<PointType>
-              pointCloudColorHandler(pClusterCloud, "intensity");
-            pViewer->addPointCloud<PointType>(pClusterCloud, pointCloudColorHandler, "id");
-            pViewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE,
-                                                      3,
-                                                      "id");
-            pViewer->setShowFPS(false);
-
-            // Eigen::Quaternionf bbquat(Eigen::Matrix3f(bboxTransform.block<3, 3>(0, 0)));
-            // Eigen::Vector3f bbtrasl(bboxTransform.block<3, 1>(0, 3));
-            // pViewer->addCube(bbtrasl, bbquat, bboxWidth, bboxHeight, bboxDepth, "cube", 0);
-
-            // const Eigen::Vector3f BBOX_CENTER     = bboxTransform.block<3, 1>(0, 3);
-            // const Eigen::Vector3f BBOX_UP_VEC     = bboxTransform.block<3, 1>(0, 1);
-            // const Eigen::Vector3f BBOX_NORMAL_VEC = bboxTransform.block<3, 1>(0, 2);
-            // const Eigen::Vector3f BBOX_RIGHT_VEC =
-            //   BBOX_UP_VEC.normalized().cross(BBOX_NORMAL_VEC.normalized());
-
-            // pcl::PointXYZ p1(BBOX_CENTER.x(), BBOX_CENTER.y(), BBOX_CENTER.z());
-            // pcl::PointXYZ p2(Eigen::Vector3f(BBOX_CENTER + BBOX_RIGHT_VEC).x(),
-            //                  Eigen::Vector3f(BBOX_CENTER + BBOX_RIGHT_VEC).y(),
-            //                  Eigen::Vector3f(BBOX_CENTER + BBOX_RIGHT_VEC).z());
-            // pcl::PointXYZ p3(Eigen::Vector3f(BBOX_CENTER + BBOX_UP_VEC).x(),
-            //                  Eigen::Vector3f(BBOX_CENTER + BBOX_UP_VEC).y(),
-            //                  Eigen::Vector3f(BBOX_CENTER + BBOX_UP_VEC).z());
-            // pViewer->addArrow(p2, p1, 255, 0, 0, false, "right");
-            // pViewer->addArrow(p3, p1, 0, 255, 0, false, "up");
-
-            pViewer->initCameraParameters();
-            pViewer->setCameraPosition(0, 0, 0, 0, -1, 0, 0, 0, 1);
-            while (!pViewer->wasStopped())
-            {
-                pViewer->spinOnce(50);
-            }
-            pViewer->close();
-            pViewer.reset();
-        }
-#endif
-        // DEBUG VISUALIZATION
 
         //-- do size filter test
         // Transformation of the bounding box to fit the cluster cloud.
@@ -351,81 +304,6 @@ LidarDataProcessor::EProcessingResult LidarDataProcessor::processData(
             estimatedMarkerIds_.push_back(markerIds);
             estimatedMarkerCorners_.push_back(markerCorners);
             capturedCalibTargetPoses_.push_back(targetPose);
-#if 0
-                // DEBUG VISUALIZATION
-                {
-                    Eigen::Vector3f center = calibTargetModelCoefficients.block<3, 1>(7, 0);
-                    Eigen::Vector3f up     = calibTargetModelCoefficients.block<3, 1>(4, 0);
-                    Eigen::Vector3f normal = calibTargetModelCoefficients.block<3, 1>(0, 0);
-                    Eigen::Vector3f right  = up.cross(normal);
-
-                    pcl::PointCloud<pcl::PointXYZRGB>::Ptr pVisPointCloud(new pcl::PointCloud<pcl::PointXYZRGB>);
-                    int counter = 0;
-                    for (pcl::PointCloud<PointType>::iterator itr = pPlanarClusterCloud->begin();
-                         itr != pPlanarClusterCloud->end(); ++itr)
-                    {
-                        pcl::PointXYZRGB pnt(255, 255, 255);
-                        pnt.x = itr->x;
-                        pnt.y = itr->y;
-                        pnt.z = itr->z;
-
-                        if (std::find(pCalibTargetInlierIndices->indices.begin(),
-                                      pCalibTargetInlierIndices->indices.end(), counter) != pCalibTargetInlierIndices->indices.end())
-                        {
-                            pnt.g = 0;
-                            pnt.b = 0;
-                        }
-
-                        pVisPointCloud->push_back(pnt);
-
-                        counter++;
-                    }
-
-                    pcl::PolygonMeshPtr pCadModel(new pcl::PolygonMesh);
-                    pcl::io::loadPLYFile(calibrationTarget_.cadModelMeshPath, *pCadModel);
-
-                    Eigen::Matrix4f eigenTransformMat(Eigen::Matrix4f::Identity());
-                    eigenTransformMat.block<3, 1>(0, 0) = right;
-                    eigenTransformMat.block<3, 1>(0, 1) = up;
-                    eigenTransformMat.block<3, 1>(0, 2) = normal;
-                    eigenTransformMat.block<3, 1>(0, 3) = center;
-
-                    pcl::PointCloud<pcl::PointXYZ> tmpMeshCloud;
-                    pcl::fromPCLPointCloud2(pCadModel->cloud, tmpMeshCloud);
-                    pcl::transformPointCloud(tmpMeshCloud, tmpMeshCloud, eigenTransformMat);
-                    pcl::toPCLPointCloud2(tmpMeshCloud, pCadModel->cloud);
-
-                    boost::shared_ptr<pcl::visualization::PCLVisualizer>
-                      pViewer(
-                        new pcl::visualization::PCLVisualizer("DEBUG Viewer"));
-                    pViewer->addPointCloud<pcl::PointXYZRGB>(pVisPointCloud, "id");
-                    pViewer->addPolygonMesh(*pCadModel);
-                    pViewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE,
-                                                              3,
-                                                              "id");
-                    pViewer->setShowFPS(false);
-
-                    pcl::PointXYZ p1(center.x(), center.y(), center.z());
-                    pcl::PointXYZ p2(Eigen::Vector3f(center + right).x(),
-                                     Eigen::Vector3f(center + right).y(),
-                                     Eigen::Vector3f(center + right).z());
-                    pcl::PointXYZ p3(Eigen::Vector3f(center + up).x(),
-                                     Eigen::Vector3f(center + up).y(),
-                                     Eigen::Vector3f(center + up).z());
-                    pViewer->addArrow(p2, p1, 255, 0, 0, false, "right");
-                    pViewer->addArrow(p3, p1, 0, 255, 0, false, "up");
-
-                    pViewer->initCameraParameters();
-                    pViewer->setCameraPosition(0, 0, 0, 0, -1, 0, 0, 0, 1);
-                    while (!pViewer->wasStopped())
-                    {
-                        pViewer->spinOnce(50);
-                    }
-                    pViewer->close();
-                    pViewer.reset();
-                    // DEBUG VISUALIZATION
-                }
-#endif
 
             return SUCCESS;
         }

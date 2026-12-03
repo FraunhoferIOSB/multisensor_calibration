@@ -16,8 +16,6 @@
 #include <pcl/common/centroid.h>
 #include <pcl/conversions.h>
 #include <pcl/filters/extract_indices.h>
-#include <pcl/surface/gp3.h>
-#include <pcl_ros/transforms.hpp>
 
 // OpenCV
 #include <opencv2/core.hpp>
@@ -396,7 +394,11 @@ void multisensor_calibration::visualizers::PointCloud2PointCloudDistanceNode::pr
             // target point cloud transformed into frame of source point cloud
             pcl::PointCloud<pcl::PointXYZ>::Ptr pTransformedXyzTargetCloud(
               new pcl::PointCloud<pcl::PointXYZ>);
-            pcl_ros::transformPointCloud(*pPointClouds_[t], *pTransformedXyzTargetCloud, transform);
+            tf2::Transform tfTransform;
+            multisensor_calibration::utils::cvtGeometryTransform2TfTransform(transform.transform,
+                                                                             tfTransform);
+            multisensor_calibration::utils::transformPointCloud(
+              *pPointClouds_[t], *pTransformedXyzTargetCloud, tfTransform);
 
             //--- initialize KD Search tree
             pcl::search::KdTree<pcl::PointXYZ>::Ptr pKdTree(new pcl::search::KdTree<pcl::PointXYZ>);
@@ -482,8 +484,9 @@ void multisensor_calibration::visualizers::PointCloud2PointCloudDistanceNode::pr
             size_t frameIdx = s;
             if (useTemporaryTransform_ && s == 0)
             {
-                pcl_ros::transformPointCloud(*pEnhancedSourceXyziCloud, *pEnhancedSourceXyziCloud,
-                                             temporaryTransform_.inverse());
+                multisensor_calibration::utils::transformPointCloud(
+                  *pEnhancedSourceXyziCloud, *pEnhancedSourceXyziCloud,
+                  temporaryTransform_.inverse());
                 frameIdx = 1;
             }
 
